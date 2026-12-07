@@ -1,6 +1,6 @@
 # Coordinator board
 
-> Coordinator window: `coord-1`. tmux workspace: `demo-ws`. Batch: `_tmp/b3`. Handoff pages: `state/handoff/`. Session table: `state/sessions.md`.
+> Coordinator window: `coord-1`. Rex session: `demo-ws`. Batch: `_tmp/b3`. Handoff pages: `state/handoff/`. Session table: `state/sessions.md`.
 
 ## Workers
 

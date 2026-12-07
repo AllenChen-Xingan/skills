@@ -7,7 +7,7 @@ The board is the **only** record of dispatched work: every worker dispatched or 
 
 ## How to write each section
 
-- **Header**: coordinator session name (always `<project>-meta`, unchanged by handovers), tmux workspace name, one line on where the method comes from
+- **Header**: coordinator session name (always `<project>-meta`, unchanged by handovers), Rex session name, one line on where the method comes from
 - **Workers**: keep rows of wrapped-up workers (they are history), newest on top; the status column uses fixed words: dispatched / checked in / in progress / blocked / ready to wrap up / done, wrapped up (window closed); every row is a Claude Code worker (pi is never a row: it belongs to its worker, section 1 of `pi-worker.md`); the cost column says the worker's pi spend / pi cap as the worker reported it, or "—" if it used no pi
 - **Rules**: only the rules the project sets for workers, or a pointer to the common rules template; mark rules the human changed with "human decided <date>"
 - **Slots**: current holder + queue; when empty write "empty" -- don't delete the table; the holder is always a worker window; when a worker holds it for its pi write `<window> (for pi <name>)`
@@ -38,7 +38,7 @@ When a long background task starts (build, test run, batch job), write a progres
 # Coordinator board
 
 > Only the coordinator talks to the human. Workers report finishing, being blocked, or needing the slot only to the coordinator.
-> Coordinator session name: `{{BOSS}}` (fixed `<project>-meta`, same after every handover). tmux workspace: `<ws>`.
+> Coordinator session name: `{{BOSS}}` (fixed `<project>-meta`, same after every handover). Rex session: `<ws>`.
 
 ## Workers
 

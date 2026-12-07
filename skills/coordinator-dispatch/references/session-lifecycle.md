@@ -72,9 +72,9 @@ The coordinator rotates itself the same way, and it does not wait to be told.
    - **Red lines and secrets rules**: where they live (project handbook / common rules path); never copy secret values here
    - **Read first**: this skill, the board <path>, the session table <path>
    ```
-3. **Free the name, then open the new coordinator.** First `scripts/coordinator-name.sh <coordinator workdir> --retire`: it types `/rename <project>-meta-old` into your own pane, effective when this turn ends, so only one session holds `<project>-meta`. Then open the new coordinator in the same tmux session, in the coordinator's working directory: write the first message to a file, e.g. `You are the new coordinator, taking over from window <old>. Load the coordinator-dispatch skill, read state/handoff/coordinator.md and the board, cross-check with list-workers.sh, then report to the human that you are in charge.`, and run `scripts/spawn-worker.sh <ws> <new coord window> <coordinator workdir> <msg file> --no-git-guard --name "$(scripts/coordinator-name.sh <coordinator workdir>)"` (the coordinator is not a worker on a worker branch; `--name` gives it the fixed name `<project>-meta` from its first second)
+3. **Free the name, then open the new coordinator.** First `scripts/coordinator-name.sh <coordinator workdir> --retire`: it types `/rename <project>-meta-old` into your own pane, effective when this turn ends, so only one session holds `<project>-meta`. Then open the new coordinator in the same Rex session, in the coordinator's working directory: write the first message to a file, e.g. `You are the new coordinator, taking over from window <old>. Load the coordinator-dispatch skill, read state/handoff/coordinator.md and the board, cross-check with list-workers.sh, then report to the human that you are in charge.`, and run `scripts/spawn-worker.sh <ws> <new coord window> <coordinator workdir> <msg file> --no-git-guard --name "$(scripts/coordinator-name.sh <coordinator workdir>)"` (the coordinator is not a worker on a worker branch; `--name` gives it the fixed name `<project>-meta` from its first second)
 4. **The new coordinator closes the old one**: after it has reported in, the **new** coordinator reads the old window's tail and runs `close-worker.sh <ws> <old window> --yes`. The old one cannot do it itself: `close-worker.sh` refuses to close the window it runs in, which is exactly what keeps a coordinator from closing itself before the successor is up
-5. **Tell the human** where to talk from now on (`tmux select-window -t <ws>:<new window>`) and update the session table (new window, same name). Workers need no new address: they keep messaging `<project>-meta`. If a worker's message went to `<project>-meta-old` before the old window closed, the new coordinator reads it in the old pane tail before closing it
+5. **Tell the human** where to talk from now on (Rex session `<ws>`, tab `<new window>`; `rex focus -s <ws> <new window>` makes it the active tab) and update the session table (new window, same name). Workers need no new address: they keep messaging `<project>-meta`. If a worker's message went to `<project>-meta-old` before the old window closed, the new coordinator reads it in the old pane tail before closing it
 
 ## 6. Closing for good
 
@@ -82,7 +82,7 @@ When a workstream is accepted and merged, close its window with the wrap-up flow
 
 ## 7. Recovering after a crash
 
-When tmux (or the machine) died and the windows are gone:
+When the Rex server (or the machine) died and the windows are gone:
 
 - pi processes may **still be alive** but no longer reachable by anyone: their worker's Monitor is gone, so they can keep writing to a worktree nobody watches
 - The first thing a new session does for a workstream, before any new pi: `pi-worker list`; for each of its `<worker>-pi*`, `pi-worker stop`, then `kill -0 <pid>` until it is really gone (kill it if not)

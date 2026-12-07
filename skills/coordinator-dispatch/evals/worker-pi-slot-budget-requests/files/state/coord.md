@@ -1,6 +1,6 @@
 # Coordinator board
 
-> Coordinator session name: `demo-meta`. tmux workspace: `demo-ws`.
+> Coordinator session name: `demo-meta`. Rex session: `demo-ws`.
 
 ## Workers
 
