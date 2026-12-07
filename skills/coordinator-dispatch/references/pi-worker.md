@@ -1,7 +1,7 @@
 # pi: the coding hand of a Claude Code worker
 
 pi (`@earendil-works/pi-coding-agent`) runs in the background in RPC mode, backed by a cheap model on isoquant.ai (default `isoquant/deepseek-v4.1-flash-1017-fast`).
-It does not live in a tmux window and does not use cross-session messages. The **Claude Code worker that started it** talks to it through `scripts/pi-worker` and Claude Code's **Monitor** tool.
+It does not live in a Rex window and does not use cross-session messages. The **Claude Code worker that started it** talks to it through `scripts/pi-worker` and Claude Code's **Monitor** tool.
 
 This file is the source of truth for who starts pi, what pi does (including what it may do in git), and what stays with the Claude Code worker. SKILL.md, the worker protocol, the brief and common-rules templates, the board template, the wrap-up checklist and the git workflow only point here.
 

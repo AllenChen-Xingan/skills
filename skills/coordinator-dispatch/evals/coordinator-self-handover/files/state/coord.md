@@ -1,6 +1,6 @@
 # Coordinator board
 
-> Coordinator window: `coord-1`. tmux workspace: `demo-ws`. Batch: `_tmp/b4`. Handoff pages: `state/handoff/`. Session table: `state/sessions.md`.
+> Coordinator window: `coord-1`. Rex session: `demo-ws`. Batch: `_tmp/b4`. Handoff pages: `state/handoff/`. Session table: `state/sessions.md`.
 > Red lines: `AGENTS.md` section "Hard rules"; secrets rules: `_tmp/b4/common.md` rule 1 (keys live in `.env.local`, never in chat or files).
 
 ## Workers

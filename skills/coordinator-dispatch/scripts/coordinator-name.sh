@@ -14,15 +14,15 @@ Example: .../my_shop (or any of its worktrees) -> my-shop-meta
 
 Options:
   --project NAME   use NAME as <project> instead of deriving it (still normalized)
-  --rename-self    also rename the Claude Code session in the current tmux pane ($TMUX_PANE):
+  --rename-self    also rename the Claude Code session in the current Rex terminal ($REX_BLOCK):
                    types "/rename <name>" + Enter into it. If that session is mid-turn, the
                    command is queued and takes effect when the turn ends.
   --retire         like --rename-self, but renames to <project>-meta-old: the outgoing coordinator
                    runs this just before opening its successor, so the name stays unique
-  --dry-run        with --rename-self, print the tmux actions instead of running them
+  --dry-run        with --rename-self, print the rex actions instead of running them
   -h, --help       show this help
 
-Exit codes: 0 success · 1 bad arguments · 2 --rename-self outside tmux
+Exit codes: 0 success · 1 bad arguments · 2 --rename-self outside Rex
 USAGE
 }
 
@@ -61,16 +61,16 @@ echo "$NAME"
 if [[ $RETIRE -eq 1 ]]; then NAME="$NAME-old"; fi
 
 if [[ $SELF -eq 1 ]]; then
-  [[ -n "${TMUX_PANE:-}" ]] || { echo "--rename-self needs to run inside the coordinator's tmux pane (TMUX_PANE is empty); ask the human to type: /rename $NAME" >&2; exit 2; }
+  [[ -n "${REX_BLOCK:-}" ]] || { echo "--rename-self needs to run inside the coordinator's Rex terminal (REX_BLOCK is empty); ask the human to type: /rename $NAME" >&2; exit 2; }
   if [[ $DRY -eq 1 ]]; then
-    echo "[dry-run] tmux paste \"/rename $NAME\" into $TMUX_PANE, then Enter"
+    echo "[dry-run] rex send \"/rename $NAME\" to $REX_BLOCK, then rex send-key enter"
     exit 0
   fi
-  BUF="cd-rename-$$"; TMP="$(mktemp)"
-  printf '/rename %s' "$NAME" >"$TMP"
-  tmux load-buffer -b "$BUF" "$TMP"; rm -f "$TMP"
-  tmux paste-buffer -d -p -b "$BUF" -t "$TMUX_PANE"
+  command -v rex >/dev/null || { echo "rex not found; ask the human to type: /rename $NAME" >&2; exit 2; }
+  # A slash command can only be entered at the session's own prompt, so this is the one
+  # place the skill types into a terminal. The name contains only a-z 0-9 and "-".
+  rex send -b "$REX_BLOCK" "/rename $NAME"
   sleep 1
-  tmux send-keys -t "$TMUX_PANE" Enter
-  echo "Typed /rename $NAME into $TMUX_PANE (takes effect when the current turn ends)" >&2
+  rex send-key -b "$REX_BLOCK" enter
+  echo "Typed /rename $NAME into $REX_BLOCK (takes effect when the current turn ends)" >&2
 fi

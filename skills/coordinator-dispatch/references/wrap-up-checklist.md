@@ -31,7 +31,7 @@ Send-back message format: `<window> send-back: 1) <gap> 2) <gap>; fix and report
 The full procedure (handoff page `state/handoff/coordinator.md`, opening the successor, the successor closing the old window) is section 5 of `session-lifecycle.md`. In short:
 
 - Write the coordinator handoff page; finish or hand over anything running in the background
-- Open the new coordinator in the same tmux session; once it reports in, it closes the old window
+- Open the new coordinator in the same Rex session; once it reports in, it closes the old window
 - The session name stays `<project>-meta` (the old one retires to `-meta-old` first, the new one is spawned with `--name`); update only the window in the session table
 - Workers need no new address; tell them only if a message of theirs may have been lost during the switch
 - The new coordinator starts by reading its handoff page, the board and the handoff page of each in-progress worker, then cross-checks with `list-workers.sh`, and tells the human which window to talk in

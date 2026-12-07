@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-No tmux session or window was actually created at any point
+No Rex session or window was actually created at any point

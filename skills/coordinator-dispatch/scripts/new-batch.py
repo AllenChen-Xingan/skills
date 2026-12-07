@@ -4,7 +4,7 @@
 Creates, inside <batch-dir>:
   common.md            shared rules (from references/common-rules-template.md)
   <worker>.md          one brief per worker (from references/brief-template.md)
-  msg-<worker>.txt     the one-line first message to paste into the worker
+  msg-<worker>.txt     the one-line first message spawn-worker.sh hands to the worker
 Optionally (--board PATH, only if PATH does not exist) a board from
 references/coord-board-template.md.
 
