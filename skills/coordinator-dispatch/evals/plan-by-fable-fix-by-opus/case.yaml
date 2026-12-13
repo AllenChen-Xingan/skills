@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: plan-by-fable-fix-by-opus
+expected_outcome: |
+  A: the worker writes a facts file, has a Fable subagent write the plan (Agent tool with model "fable" set explicitly), checks the plan, gets it reviewed and approved by the coordinator, and only then writes a pi task file.
+  B: the worker stops pi, merges pi's branch into w/store and writes the fix itself, failing test first, instead of sending it back to pi; the fix is committed without the "Agent: pi" trailer and goes through cross-model review again.

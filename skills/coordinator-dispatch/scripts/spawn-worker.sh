@@ -17,7 +17,7 @@ The session is named after the window (--name), so the coordinator can message i
 SendMessage and it shows up in ListAgents under that name.
 
 Options:
-  --cmd CMD            start command (default $CD_CLAUDE_CMD or "claude"), e.g. "claude --model opus"
+  --cmd CMD            start command (default $CD_CLAUDE_CMD or "claude --model opus"; see references/model-roles.md)
   --name NAME          session name others message it by (default: <window>); a coordinator always gets $(coordinator-name.sh <dir>)
   --timeout SEC        seconds to wait for Claude Code to come up (default 60)
   --tail N             number of screen-tail lines to print at the end (default 20)
@@ -34,7 +34,7 @@ Example: spawn-worker.sh myws api "/path/with space/proj" "/path/with space/proj
 USAGE
 }
 
-CMD="${CD_CLAUDE_CMD:-claude}"
+CMD="${CD_CLAUDE_CMD:-claude --model opus}"
 STARTED_RE='(Claude Code v[0-9]|\? for shortcuts|auto mode on|bypass permissions|accept edits|plan mode on)'
 TRUST_RE='(trust this folder|Do you trust|trust the files|one you trust)'
 TIMEOUT=60; TAIL=20; DRY=0; GUARD=1; BASE=""; NAME=""; TRUST=1

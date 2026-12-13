@@ -1,19 +1,20 @@
 ---
 name: coordinator-dispatch
-description: "Three-tier multi-session work, coordinator → Claude Code workers → pi: split a job into parallel workstreams, write briefs, start workers in Rex windows (each worker hands all code to pi, a cheap model it runs in the background), hand out heavy-work slots, cap pi spend, cheap-first review, track a board and handoff pages, wrap up after acceptance, and rotate sessions (workers and the coordinator itself) before their context grows too large. Use when the user says \"dispatch\", \"start a worker\", \"let pi write it\", \"you are the coordinator\", \"run a few sessions in parallel\", \"how is it going\", \"wrap up / close the windows\", \"hand over\", \"rotate the session\", \"context is too big\", \"close the window and reopen\", \"coordinator handover\" (交接, 轮换, 上下文太大, 关窗口重开, 大总管交接), or when a job splits into 2+ workstreams that do not touch the same files and each take over half an hour. Not for a ten-minute job (use an in-session subagent), pure code review or git merge strategy."
+description: "Three-tier multi-session work, coordinator → Claude Code workers → pi: split a job into parallel workstreams, write briefs, start workers in Rex windows (Fable writes the plans, Opus coordinates and works, pi, a cheap model, writes the code), hand out heavy-work slots, cap pi spend, cheap-first review, track a board and handoff pages, wrap up after acceptance, and rotate sessions (workers and the coordinator itself) before their context grows too large. Use when the user says \"dispatch\", \"start a worker\", \"let pi write it\", \"you are the coordinator\", \"run a few sessions in parallel\", \"how is it going\", \"wrap up / close the windows\", \"hand over\", \"rotate the session\", \"context is too big\", \"close the window and reopen\", \"coordinator handover\" (交接, 轮换, 上下文太大, 关窗口重开, 大总管交接), or when a job splits into 2+ workstreams that do not touch the same files and each take over half an hour. Not for a ten-minute job (use an in-session subagent), pure code review or git merge strategy."
 ---
 
 # Coordinator dispatch (coordinator-dispatch)
 
-One main session acts as the **coordinator**: it only splits work, dispatches it, hands out slots, manages cost, collects results, does acceptance review, and talks to the human. The real work is done by **Claude Code workers** in Rex windows (one tab per worker; Rex is the terminal multiplexer, driven with its `rex` command). A worker does not write code itself: it hands every piece of code (including tests) to **pi**, a cheap model it starts and watches in the background. So there are three tiers, coordinator -> Claude Code worker -> pi; the coordinator never starts pi. The role rules for pi are in section 1 of `references/pi-worker.md`. The pattern comes from the "1 coordinator + N workers" approach described publicly by Yang Zhiping.
+One main session acts as the **coordinator**: it only splits work, dispatches it, hands out slots, manages cost, collects results, does acceptance review, and talks to the human. The real work is done by **Claude Code workers** in Rex windows (one tab per worker; Rex is the terminal multiplexer, driven with its `rex` command). A worker hands code (including tests) to **pi**, a cheap model it starts and watches in the background, and writes code itself only when pi's version has problems. So there are three tiers, coordinator -> Claude Code worker -> pi; the coordinator never starts pi. The role rules for pi are in section 1 of `references/pi-worker.md`. Which model does which job is in `references/model-roles.md`. The pattern comes from the "1 coordinator + N workers" approach described publicly by Yang Zhiping.
 
-Five principles (they always hold):
+Six principles (they always hold):
 
 1. **The human faces a single entry point**: only the coordinator talks to the human. Anything a worker needs to ask the human, or needs from the human, goes through the coordinator. pi talks only to the worker that started it.
 2. **Handoffs are written as files**: briefs, common rules, first messages, handoff pages and the board all live on disk. Conversations break; files do not.
 3. **Slots, order, cost and merging belong to the coordinator**: the coordinator decides who goes first, who may use heavy resources (full builds, runs that grab the foreground), how much each worker may spend on pi, who merges into the main branch first, and when to wrap up. A pi's slot request reaches the coordinator only as its worker's own request.
 4. **One worker = one worktree = one branch**: workers commit, push, open issues and PRs on their own branch (pi commits fine-grained on its own branch cut from its worker's branch, never pushes or opens issues/PRs; see section 1 of `references/pi-worker.md`); merging, deleting branches and releasing belong only to the coordinator. The source of truth is `references/git-workflow.md`.
 5. **Cheap-first review**: keep small changes simple; for changes to core logic, run one review round with a cheaper model first (a cheaper Claude subagent, or a cross-model review; not pi, which only writes code), fix, then have an expensive model (the coordinator, or a cross-model review) do the final review.
+6. **Plans by Fable, work by Opus, code by pi**: every plan (design, spec, acceptance criteria) is written by a Fable planner subagent; coordinator and workers run on Opus; pi writes the first version of the code, and when that code has problems the Opus worker writes the fix itself instead of sending it back. The source of truth is `references/model-roles.md`.
 
 ## When to use / not use
 
@@ -43,8 +44,9 @@ Placeholders used below: workspace `<ws>`, coordinator session name `<boss>`, ba
 | Role | Who | Does | Does not |
 |---|---|---|---|
 | Coordinator | The main session the human is talking to | Splits work, writes briefs (with each worker's pi budget cap), opens worktrees and branches, starts Claude Code workers, hands out slots, collects reports, spot-checks, merges into the main branch, deletes branches, releases, talks to the human | Does not do the work it has handed out; never starts or drives pi |
-| Claude Code worker | Claude Code in a window of `<ws>`, in its own worktree | Everything in its workstream except writing code: research, running jobs, starting and watching pi, reviewing pi's commits, rerunning tests, merging pi's branch into its own, committing, pushing, opening issues and PRs on its own branch, maintaining its handoff page, reporting (including pi spend), requesting slots (also for its pi) | Does not write code itself; does not talk to the human, does not merge, does not touch the main branch or other workers' branches or files (enforced by the git guard hook) |
+| Claude Code worker | Claude Code in a window of `<ws>`, in its own worktree | Everything in its workstream: research, running jobs, getting plans from the planner, starting and watching pi, fixing pi's code when it has problems, reviewing pi's commits, rerunning tests, merging pi's branch into its own, committing, pushing, opening issues and PRs on its own branch, maintaining its handoff page, reporting (including pi spend), requesting slots (also for its pi) | Does not write plans or the first version of the code itself; does not talk to the human, does not merge, does not touch the main branch or other workers' branches or files (enforced by the git guard hook) |
 | pi | A background cheap-model process started by a Claude Code worker, in its own worktree and branch cut from the worker's branch | Only writes code and commits it in small steps; full rules in section 1 of `references/pi-worker.md` | Everything else, including push, issues, PRs and merging |
+| Planner | A Fable subagent started by the worker (by the coordinator for batch-wide plans) | Writes the plan file: design, failure paths, tests, acceptance numbers; reworks it after review | Does not write product code, commit, or start other agents |
 | Reviewer (optional) | A model from another vendor / a multi-perspective workflow | Finds faults | Does not change files (cross-model review has its own skill) |
 
 ## Seven-step flow
@@ -84,7 +86,7 @@ Every session in the batch, **the coordinator included**, gets rotated on time, 
 | `scripts/git/worktree.sh` | Open / clean a workstream: one worktree and one branch per worker | `base <repo>` · `new <repo> <name> [--base B] [--branch BR]` · `clean <repo> <name> [--delete-remote] [--force]` |
 | `scripts/pi-worker` | **Run by Claude Code workers, not the coordinator**: start · watch · grant/deny · answer · steer/follow · budget · status · stop · list for the pi it started | `start <worker>-pi<n> --repo <main repo> --base w/<worker> --task-file F [--budget USD] [--model M] [--heavy-extra-re RE]` (adds project commands to the default heavy-work set in `scripts/pi/heavy.ts`) · `clean <name>` after the worker merged pi's branch; the rest are in `--help` |
 
-`--cmd` defaults to `claude`; to set a model or permission mode, pass the whole command (e.g. `--cmd "claude --model opus"`), or set the environment variable `CD_CLAUDE_CMD`. `--cmd` is interpreted by the shell, so quote any paths in it yourself.
+`--cmd` defaults to `claude --model opus`; to set another model or a permission mode, pass the whole command (e.g. `--cmd "claude --model opus --permission-mode plan"`), or set the environment variable `CD_CLAUDE_CMD`. `--cmd` is interpreted by the shell, so quote any paths in it yourself.
 
 `scripts/rex-lib.sh` is the one place the window scripts talk to Rex (find a session or window by label, read a screen, read whether the program is running or exited); it is sourced, not run.
 
@@ -92,7 +94,7 @@ Every session in the batch, **the coordinator included**, gets rotated on time, 
 
 `scripts/pi/` holds the pi extension `claude-bridge.ts` (the report / ask tools, plus enforcement of slots, git hard rules and the cost cap), the single heavy-work rule `heavy.ts` (case table `heavy.test.ts`, run with `node`), the isoquant config `models.isoquant.json`, and the zero-cost end-to-end self-test `test/e2e-mock.sh` (must be run after changing pi-worker or the extension; it should print PASS).
 
-`evals/` has 6 test cases (a dry run dispatching two workstreams, answering a progress question, not opening a window for a small job, handling a worker's slot and pi-budget requests for its pi, rotating workers over the context threshold, the coordinator handing itself over), for skill-creator or `claude plugin eval` to run.
+`evals/` has 7 test cases (plans by Fable and fixes by Opus, a dry run dispatching two workstreams, answering a progress question, not opening a window for a small job, handling a worker's slot and pi-budget requests for its pi, rotating workers over the context threshold, the coordinator handing itself over), for skill-creator or `claude plugin eval` to run.
 
 ## references (read as needed, not all at once)
 
@@ -108,13 +110,15 @@ Every session in the batch, **the coordinator included**, gets rotated on time, 
 | `references/failure-matrix.md` | When something goes wrong (window did not start, worker lost contact, slot held, the human closed a window...) |
 | `references/git-workflow.md` | Source of truth for the git flow: who may do what, the nine steps of a workstream from open to clean, how to merge several workstreams, enforcement, failures |
 | `references/agents-md-template.md` | Template for the "Git" section of the project's `AGENTS.md` (check before opening the first workstream) |
+| `references/model-roles.md` | Source of truth for which model does what: how to start the Fable planner, what counts as a plan, when the Opus worker writes code itself |
 | `references/pi-worker.md` | Source of truth for pi: the three-tier role rules, setup, how a Claude Code worker starts and drives pi, events, pi brief template, budget, failures |
 
 ## Common mistakes
 
 - **The coordinator doing the work itself**: leave handed-out work alone. If you cannot resist, that means you should dispatch another worker or use a subagent.
 - **The coordinator starting or driving pi**: pi belongs to the Claude Code worker that started it. The coordinator answers that worker's slot and cap requests, never pi's events.
-- **A Claude Code worker writing code itself**: code goes to pi; if pi keeps failing, the worker splits the task smaller or reports blocked.
+- **A worker writing the plan itself**, or starting the planner without `model: "fable"` (it then inherits Opus): plans come from Fable.
+- **Bouncing broken code back to pi**: once pi's code has a real problem, the worker fixes it itself (`model-roles.md` section 3). The opposite mistake is skipping pi for the first version.
 - **Typing a message into a worker's terminal (`rex send "…"`)**: quotes, `$` and newlines break, and it can land in the wrong prompt. The first message is a file handed over by `spawn-worker.sh`; everything after it goes through `SendMessage`. The only thing ever typed is the coordinator's own `/rename` (`coordinator-name.sh`).
 - **A coordinator left with an auto-generated name** (`shop-ba`, `shop-05`...): every rotation then renames the coordinator and every worker has to be told again. Name it `<project>-meta` when it takes the role and when it is spawned.
 - **Not updating the board**: every dispatch, every collection and every slot grant must update the board; otherwise when the human asks for progress you can only go dig through windows.
