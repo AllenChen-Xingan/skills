@@ -1,5 +1,5 @@
 // Table test for the worker git policy. Run: node scripts/git/git-policy.test.ts
-import { gitViolation } from "./git-policy.ts";
+import { gitViolation, onlyRebaseSteps } from "./git-policy.ts";
 
 const policy = { branch: "w/feat-x", base: "origin/main", protected: "" };
 const allowed = [
@@ -86,7 +86,67 @@ const piBlocked = [
 	"git checkout main",
 ];
 
+// stopped in a rebase of its own branch: the whole line must consist of these steps (plus read-only and non-git commands)
+const rebaseAllowed = [
+	"git add src/a.ts",
+	"git add -- src/a.ts 'my file.md'",
+	"git add .",
+	"git add src/git/hook.ts",
+	"git rm old.ts",
+	"git rebase --continue",
+	"git rebase --abort",
+	"GIT_EDITOR=true git rebase --continue",
+	"git add x && GIT_EDITOR=true git rebase --continue",
+	"git add a.ts \\\n  b.ts && git status 2>&1 | tail -5",
+	"git add x; git diff --stat\nGIT_EDITOR=true git rebase --continue >/dev/null 2>&1",
+	"npm test && git add x",
+];
+const rebaseBlocked = [
+	"git rebase --skip",
+	"git rebase --continue --skip",
+	"git rebase main",
+	"git add",
+	"git add -f x",
+	"git commit -m x",
+	"git reset --hard",
+	"git add x && git push",
+	"git add x; git push",
+	"git add x | git push",
+	"git add x || git push",
+	"git add x & git push",
+	"git add x\ngit push",
+	"git status && git commit -m x",
+	"(git push); git add x",
+	"{ git push; }; git add x",
+	"git add $(git push)",
+	"git add `git push`",
+	"git add <(git push)",
+	"git add \"$(git push)\"",
+	"git add 'x' && 'git' push",
+	"git add x && g''it push",
+	"git add x && gi\\\nt push",
+	"git add x && git \"branch\" -D y",
+	"git add x && bash -c 'git push'",
+	"git add x && /usr/bin/git push",
+	"git add x && if git push; then echo y; fi",
+	"git add x > log git push; git push",
+	"G=git; $G push; git add x",
+	"GIT_EDITOR='git push' git rebase --continue",
+	"GIT_EDITOR=./e.sh git rebase --continue",
+	"GIT_DIR=/o/.git git add x",
+	"export GIT_DIR=/o/.git; git add x",
+	"git -C /o add x",
+	"git --git-dir=/o/.git add x",
+	"git --work-tree /o add x",
+	"git -c alias.add=push add x",
+	"cd /o && git add x",
+	"pushd /o; git add x",
+	"eval 'cd /o'; git add x",
+];
+
 let bad = 0;
+for (const c of rebaseAllowed) if (!onlyRebaseSteps(c)) { bad++; console.log(`FAIL rebase should allow: ${c}`); }
+for (const c of rebaseBlocked) if (onlyRebaseSteps(c)) { bad++; console.log(`FAIL rebase should block: ${c}`); }
 for (const c of piAllowed) if (gitViolation(c, piPolicy)) { bad++; console.log(`FAIL pi should allow: ${c}  -> ${gitViolation(c, piPolicy)}`); }
 for (const c of piBlocked) if (!gitViolation(c, piPolicy)) { bad++; console.log(`FAIL pi should block: ${c}`); }
 for (const c of allowed) if (gitViolation(c, policy)) { bad++; console.log(`FAIL should allow: ${c}  -> ${gitViolation(c, policy)}`); }
@@ -94,4 +154,4 @@ for (const c of blocked) if (!gitViolation(c, policy)) { bad++; console.log(`FAI
 // a branch-less worker (not a git worker) may still not touch protected branches
 if (!gitViolation("git push origin main", { branch: "", base: "", protected: "" })) { bad++; console.log("FAIL protected without branch"); }
 if (bad) { console.log(`git-policy: ${bad} failures`); process.exit(1); }
-console.log(`PASS git-policy (worker: ${allowed.length} allowed, ${blocked.length} blocked; pi: ${piAllowed.length} allowed, ${piBlocked.length} blocked)`);
+console.log(`PASS git-policy (worker: ${allowed.length} allowed, ${blocked.length} blocked; pi: ${piAllowed.length} allowed, ${piBlocked.length} blocked; own rebase: ${rebaseAllowed.length} allowed, ${rebaseBlocked.length} blocked)`);

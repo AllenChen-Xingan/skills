@@ -67,3 +67,21 @@ export function gitViolation(cmd: string, policy: GitPolicy): string | undefined
 	return undefined;
 }
 
+// `git add|rm <paths>` without options, continue/abort, and harmless reads
+const REBASE_STEP =
+	/^(git (add|rm)( --)?( [^\s<>-][^\s<>]*)+|(GIT_EDITOR=true )?git rebase --(continue|abort)|git (status|log|diff|show|rev-parse)( .*)?)$/;
+
+/**
+ * For a worker stopped in a rebase of its own branch (claude-hook.ts checks that state): true if every git
+ * command in the line is one of the steps that finish or abort it. Anything it cannot read plainly is refused:
+ * quotes are dropped before splitting, so quoted text can only add commands to check, never hide one.
+ */
+export function onlyRebaseSteps(cmd: string): boolean {
+	const plain = cmd.replace(/\\\n/g, "").replace(/["'\\]/g, "");
+	if (/[$`()]/.test(plain)) return false; // substitutions and subshells
+	return plain
+		.replace(/\d*>&\d+/g, " ") // 2>&1, before & is read as a separator
+		.split(/[;|&\n]/)
+		.map((part) => part.replace(/\d*>>?\s*\S+/g, " ").trim().replace(/\s+/g, " "))
+		.every((part) => REBASE_STEP.test(part) || !/\bgit(\b|_)|\b(cd|pushd|popd|eval)\b/i.test(part));
+}
